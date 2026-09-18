@@ -15,7 +15,8 @@ struct parser {
     parser(int argc, char** argv)
         : m_argc(argc)
         , m_argv(argv)
-        , m_required(0) {}
+        , m_required(0)
+        , m_required_positionals(0) {}
 
     struct cmd {
         std::string shorthand, value, descr;
@@ -24,13 +25,23 @@ struct parser {
 
     bool parse() {
         assert(m_argc > 0);
-        if (m_argc - 1 < m_required) return abort();
-
         int num_required = 0;
         std::unordered_set<std::string> parsed_shorthands;
         parsed_shorthands.reserve(m_argc);
 
-        for (int i = 1; i != m_argc; ++i) {
+        int i = 1;
+        size_t positional_id = 0;
+        for (; i != m_argc && m_argv[i][0] != '-'; ++i, ++positional_id) {
+            if (positional_id == m_positionals.size()) {
+                std::cerr << "== error: too many positional arguments" << std::endl;
+                return abort();
+            }
+            m_cmds[m_positionals[positional_id]].value = m_argv[i];
+        }
+
+        if (positional_id < m_required_positionals) return abort();
+
+        for (; i != m_argc; ++i) {
             std::string parsed(m_argv[i]);
             if (parsed == "-h" || parsed == "--help") return abort();
             int id = 0;
@@ -65,8 +76,14 @@ struct parser {
     }
 
     void help() const {
-        std::cerr << "Usage: " << m_argv[0] << " [-h,--help]";
-        const auto print = [this](bool with_description) {
+        std::cerr << "Usage: " << m_argv[0];
+        for (auto const& name : m_positionals) {
+            auto const& cmd = m_cmds.at(name);
+            std::cerr << (cmd.is_required ? " <" : " [<") << name << ">";
+            if (!cmd.is_required) std::cerr << "]";
+        }
+
+        const auto print_named = [this](bool with_description) {
             for (size_t i = 0; i != m_names.size(); ++i) {
                 auto const& cmd = m_cmds.at(m_names[i]);
                 std::cerr << " [" << cmd.shorthand;
@@ -78,9 +95,15 @@ struct parser {
                 }
             }
         };
-        print(false);
-        std::cerr << "\n\n";
-        print(true);
+        print_named(false);
+        std::cerr << " [-h,--help]\n\n";
+
+        for (auto const& name : m_positionals) {
+            auto const& cmd = m_cmds.at(name);
+            std::cerr << " <" << name << ">\n\t"
+                      << (cmd.is_required ? "REQUIRED: " : "") << cmd.descr << "\n\n";
+        }
+        print_named(true);
         std::cerr << " [-h,--help]\n\tPrint this help text and silently exits." << std::endl;
     }
 
@@ -96,6 +119,16 @@ struct parser {
             m_shorthands.emplace(shorthand, m_names.size() - 1);
         }
         return ret;
+    }
+
+    bool add_positional(std::string const& name, std::string const& descr, bool is_required) {
+        if (m_cmds.find(name) != m_cmds.end()) return false;
+        if (is_required && m_required_positionals != m_positionals.size()) return false;
+
+        m_cmds.emplace(name, cmd{"", "", descr, is_required, false});
+        m_positionals.push_back(name);
+        if (is_required) m_required_positionals += 1;
+        return true;
     }
 
     template <typename T>
@@ -163,9 +196,11 @@ private:
     int m_argc;
     char** m_argv;
     int m_required;
+    size_t m_required_positionals;
     std::unordered_map<std::string, cmd> m_cmds;
     std::unordered_map<std::string, int> m_shorthands;
     std::vector<std::string> m_names;
+    std::vector<std::string> m_positionals;
 
     bool abort() const {
         help();
