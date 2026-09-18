@@ -129,4 +129,10 @@ bool parsed(std::string const& name) const;
    is not found. */
 template <typename T>
 T get(std::string const& name) const;
+
+/* Get a variable of type T by name.
+   It returns the `default_value` if an argument with the specified name
+   is not found. */
+template <typename T>
+T get_or_default(std::string const& name, T default_value) const;
 ```

@@ -119,6 +119,12 @@ struct parser {
     }
 
     template <typename T>
+    T get_or_default(std::string const& name, T default_value) const {
+        if (parsed(name)) return get<T>(name);
+        return default_value;
+    }
+
+    template <typename T>
     T parse(std::string const& value) const {
         if constexpr (std::is_same<T, std::string>::value) {
             return value;

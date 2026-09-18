@@ -21,6 +21,9 @@ void configure(cmd_line_parser::parser& parser) {
     parser.add("buffered", "Buffer input.", "--buffer", false, true);
 
     parser.add("ram", "Amount of ram to use.", "--ram", false, false);
+
+    parser.add("timeout", "The maximum number of seconds permitted by the process.", "--timeout",
+               false, false);
 }
 
 int main(int argc, char** argv) {
@@ -44,11 +47,14 @@ int main(int argc, char** argv) {
         ram = parser.get<size_t>("ram");  // deduced type is size_t
     }
 
+    auto timeout = parser.get_or_default<size_t>("timeout", 2000); 
+
     std::cout << "perc: " << perc << std::endl;
     std::cout << "input_filename: " << input_filename << std::endl;
     std::cout << "sorted_output: " << sorted_output << std::endl;
     std::cout << "buffered_input: " << buffered_input << std::endl;
     std::cout << "ram: " << ram << std::endl;
+    std::cout << "timeout: " << timeout << std::endl;
 
     try {
         auto val = parser.get<int>("bar");  // fail: no name 'bar' was specified
