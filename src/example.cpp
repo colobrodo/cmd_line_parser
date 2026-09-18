@@ -1,11 +1,14 @@
 #include "../include/parser.hpp"
 
 void configure(cmd_line_parser::parser& parser) {
+    // positional arguments are supported, but the order of declaration is the same
+    // order of parsing
     parser.add_positional("input_filename", "An input file name.", true);
 
+    // optional positional parameter should all be specified after required ones
     parser.add_positional("output_filename",       // name
                           "An output file name.",  // description
-                          false);                  // required
+                          false);                  // required positional argument
 
     parser.add("perc",                 // name
                "A percentage value.",  // description
@@ -21,9 +24,6 @@ void configure(cmd_line_parser::parser& parser) {
     parser.add("buffered", "Buffer input.", "--buffer", false, true);
 
     parser.add("ram", "Amount of ram to use.", "--ram", false, false);
-
-    parser.add("timeout", "The maximum number of seconds permitted by the process.", "--timeout",
-               false, false);
 }
 
 int main(int argc, char** argv) {
@@ -43,14 +43,8 @@ int main(int argc, char** argv) {
         "output_filename", "/tmp/");                     // deduced type is std::string
     auto sorted_output = parser.get<bool>("sorted");     // deduced type is bool
     auto buffered_input = parser.get<bool>("buffered");  // deduced type is bool
-
-    size_t ram = 999;  // some default value
-    if (parser.parsed("ram")) {
-        ram = parser.get<size_t>("ram");  // deduced type is size_t
-    }
-
-    // or better...
-    auto timeout = parser.get_or_default<size_t>("timeout", 2000);
+    // default values can be specified via `get_or_default`
+    auto ram = parser.get_or_default<size_t>("ram", 999);  // deduced type is size_t
 
     std::cout << "perc: " << perc << std::endl;
     std::cout << "input_filename: " << input_filename << std::endl;
@@ -58,7 +52,6 @@ int main(int argc, char** argv) {
     std::cout << "sorted_output: " << sorted_output << std::endl;
     std::cout << "buffered_input: " << buffered_input << std::endl;
     std::cout << "ram: " << ram << std::endl;
-    std::cout << "timeout: " << timeout << std::endl;
 
     try {
         auto val = parser.get<int>("bar");  // fail: no name 'bar' was specified
