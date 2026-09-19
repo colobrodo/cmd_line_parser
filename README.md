@@ -134,5 +134,5 @@ T get(std::string const& name) const;
    It returns the `default_value` if an argument with the specified name
    is not found. */
 template <typename T>
-T get_or_default(std::string const& name, T default_value) const;
+T get(std::string const& name, T default_value) const;
 ```

@@ -100,8 +100,8 @@ struct parser {
 
         for (auto const& name : m_positionals) {
             auto const& cmd = m_cmds.at(name);
-            std::cerr << " <" << name << ">\n\t"
-                      << (cmd.is_required ? "REQUIRED: " : "") << cmd.descr << "\n\n";
+            std::cerr << " <" << name << ">\n\t" << (cmd.is_required ? "REQUIRED: " : "")
+                      << cmd.descr << "\n\n";
         }
         print_named(true);
         std::cerr << " [-h,--help]\n\tPrint this help text and silently exits." << std::endl;
@@ -152,7 +152,7 @@ struct parser {
     }
 
     template <typename T>
-    T get_or_default(std::string const& name, T default_value) const {
+    T get(std::string const& name, T default_value) const {
         if (parsed(name)) return get<T>(name);
         return default_value;
     }

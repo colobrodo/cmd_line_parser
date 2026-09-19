@@ -39,12 +39,12 @@ int main(int argc, char** argv) {
     // now get some variables
     auto perc = parser.get<float>("perc");                            // deduced type is float
     auto input_filename = parser.get<std::string>("input_filename");  // deduced type is std::string
-    auto output_filename = parser.get_or_default<std::string>(
-        "output_filename", "/tmp/");                     // deduced type is std::string
-    auto sorted_output = parser.get<bool>("sorted");     // deduced type is bool
-    auto buffered_input = parser.get<bool>("buffered");  // deduced type is bool
-    // default values can be specified via `get_or_default`
-    auto ram = parser.get_or_default<size_t>("ram", 999);  // deduced type is size_t
+    auto output_filename =
+        parser.get<std::string>("output_filename", "/tmp/");  // deduced type is std::string
+    auto sorted_output = parser.get<bool>("sorted");          // deduced type is bool
+    auto buffered_input = parser.get<bool>("buffered");       // deduced type is bool
+    // default values can be specified via `get`
+    auto ram = parser.get<size_t>("ram", 999);  // deduced type is size_t
 
     std::cout << "perc: " << perc << std::endl;
     std::cout << "input_filename: " << input_filename << std::endl;
