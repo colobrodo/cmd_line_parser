@@ -22,31 +22,31 @@ void info(T val) {
 }
 
 template <typename T>
-void test(cmd_line_parser::parser const& parser, std::string const& value) {
-    info(parser.parse<T>(value));
+void test(std::string const& value) {
+    info(cmd_line_parser::parse<T>(value));
 }
 
 int main(int argc, char** argv) {
     cmd_line_parser::parser parser(argc, argv);
 
-    test<char>(parser, "a");
-    test<signed char>(parser, "a");
-    test<unsigned char>(parser, "a");
+    test<char>("a");
+    test<signed char>("a");
+    test<unsigned char>("a");
 
-    test<short int>(parser, "-2423");
-    test<int>(parser, "-93811");
-    test<long int>(parser, "-8284239");
+    test<short int>("-2423");
+    test<int>("-93811");
+    test<long int>("-8284239");
 
-    test<unsigned short int>(parser, "1452");
-    test<unsigned int>(parser, "1841");
-    test<unsigned long int>(parser, "82757188104");
+    test<unsigned short int>("1452");
+    test<unsigned int>("1841");
+    test<unsigned long int>("82757188104");
 
-    test<float>(parser, "234.2");
-    test<double>(parser, "0.11");
-    test<long double>(parser, "-22.1111");
+    test<float>("234.2");
+    test<double>("0.11");
+    test<long double>("-22.1111");
 
-    test<bool>(parser, "true");
-    test<bool>(parser, "false");
+    test<bool>("true");
+    test<bool>("false");
 
     // not supported: test<wchar_t>(parser, "c");
 

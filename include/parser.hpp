@@ -11,6 +11,41 @@
 
 namespace cmd_line_parser {
 
+template <typename T>
+T parse(std::string const& value) {
+    if constexpr (std::is_same<T, std::string>::value) {
+        return value;
+    } else if constexpr (std::is_same<T, char>::value || std::is_same<T, signed char>::value ||
+                         std::is_same<T, unsigned char>::value) {
+        return value.front();
+    } else if constexpr (std::is_same<T, int>::value || std::is_same<T, short int>::value) {
+        return std::strtol(value.c_str(), nullptr, 10);
+    } else if constexpr (std::is_same<T, unsigned int>::value ||
+                         std::is_same<T, unsigned short int>::value) {
+        return std::strtoul(value.c_str(), nullptr, 10);
+    } else if constexpr (std::is_same<T, long int>::value ||
+                         std::is_same<T, long long int>::value) {
+        return std::strtoll(value.c_str(), nullptr, 10);
+    } else if constexpr (std::is_same<T, unsigned long int>::value ||
+                         std::is_same<T, unsigned long long int>::value) {
+        return std::strtoull(value.c_str(), nullptr, 10);
+    } else if constexpr (std::is_same<T, float>::value || std::is_same<T, double>::value ||
+                         std::is_same<T, long double>::value) {
+        return std::strtod(value.c_str(), nullptr);
+    } else if constexpr (std::is_same<T, bool>::value) {
+        std::istringstream stream(value);
+        bool ret;
+        if (value == "true" || value == "false") {
+            stream >> std::boolalpha >> ret;
+        } else {
+            stream >> std::noboolalpha >> ret;
+        }
+        return ret;
+    }
+    assert(false);  // should never happen
+    throw std::runtime_error("unsupported type");
+}
+
 struct parser {
     parser(int argc, char** argv)
         : m_argc(argc)
@@ -136,7 +171,7 @@ struct parser {
         auto it = m_cmds.find(name);
         if (it == m_cmds.end()) throw std::runtime_error("error: '" + name + "' not found");
         auto const& value = (*it).second.value;
-        return parse<T>(value);
+        return cmd_line_parser::parse<T>(value);
     }
 
     bool parsed(std::string const& name) const {
@@ -155,41 +190,6 @@ struct parser {
     T get(std::string const& name, T default_value) const {
         if (parsed(name)) return get<T>(name);
         return default_value;
-    }
-
-    template <typename T>
-    T parse(std::string const& value) const {
-        if constexpr (std::is_same<T, std::string>::value) {
-            return value;
-        } else if constexpr (std::is_same<T, char>::value || std::is_same<T, signed char>::value ||
-                             std::is_same<T, unsigned char>::value) {
-            return value.front();
-        } else if constexpr (std::is_same<T, int>::value || std::is_same<T, short int>::value) {
-            return std::strtol(value.c_str(), nullptr, 10);
-        } else if constexpr (std::is_same<T, unsigned int>::value ||
-                             std::is_same<T, unsigned short int>::value) {
-            return std::strtoul(value.c_str(), nullptr, 10);
-        } else if constexpr (std::is_same<T, long int>::value ||
-                             std::is_same<T, long long int>::value) {
-            return std::strtoll(value.c_str(), nullptr, 10);
-        } else if constexpr (std::is_same<T, unsigned long int>::value ||
-                             std::is_same<T, unsigned long long int>::value) {
-            return std::strtoull(value.c_str(), nullptr, 10);
-        } else if constexpr (std::is_same<T, float>::value || std::is_same<T, double>::value ||
-                             std::is_same<T, long double>::value) {
-            return std::strtod(value.c_str(), nullptr);
-        } else if constexpr (std::is_same<T, bool>::value) {
-            std::istringstream stream(value);
-            bool ret;
-            if (value == "true" || value == "false") {
-                stream >> std::boolalpha >> ret;
-            } else {
-                stream >> std::noboolalpha >> ret;
-            }
-            return ret;
-        }
-        assert(false);  // should never happen
-        throw std::runtime_error("unsupported type");
     }
 
 private:
