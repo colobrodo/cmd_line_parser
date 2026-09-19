@@ -11,6 +11,9 @@
 
 namespace cmd_line_parser {
 
+template <typename>
+inline constexpr bool unsupported_type = false;
+
 template <typename T>
 T parse(std::string const& value) {
     if constexpr (std::is_same<T, std::string>::value) {
@@ -41,9 +44,9 @@ T parse(std::string const& value) {
             stream >> std::noboolalpha >> ret;
         }
         return ret;
+    } else {
+        static_assert(unsupported_type<T>, "unsupported type");
     }
-    assert(false);  // should never happen
-    throw std::runtime_error("unsupported type");
 }
 
 struct default_parse {
