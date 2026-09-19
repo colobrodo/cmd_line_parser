@@ -46,6 +46,51 @@ T parse(std::string const& value) {
     throw std::runtime_error("unsupported type");
 }
 
+struct default_parse {
+    template <typename T>
+    static T parse(std::string const& value) {
+        return cmd_line_parser::parse<T>(value);
+    }
+};
+
+struct parse_big_number {
+    template <typename T>
+    static T parse(std::string const& value) {
+        static_assert(std::is_arithmetic<T>::value && !std::is_same<T, bool>::value &&
+                          !std::is_same<T, char>::value && !std::is_same<T, signed char>::value &&
+                          !std::is_same<T, unsigned char>::value,
+                      "parse_big_number requires a numeric type other than bool or char");
+
+        if (value.empty()) return cmd_line_parser::parse<T>(value);
+
+        long long multiplier = 1;
+        std::string prefix = value;
+        switch (value.back()) {
+            case 'k':
+                multiplier = 1'000;
+                prefix.pop_back();
+                break;
+            case 'M':
+                multiplier = 1'000'000;
+                prefix.pop_back();
+                break;
+            case 'B':
+                multiplier = 1'000'000'000;
+                prefix.pop_back();
+                break;
+            default:
+                if ((value.back() >= 'A' && value.back() <= 'Z') ||
+                    (value.back() >= 'a' && value.back() <= 'z')) {
+                    throw std::runtime_error("unsupported numeric suffix: '" +
+                                             std::string(1, value.back()) + "'");
+                }
+                break;
+        }
+
+        return cmd_line_parser::parse<T>(prefix) * multiplier;
+    }
+};
+
 struct parser {
     parser(int argc, char** argv)
         : m_argc(argc)
@@ -166,12 +211,12 @@ struct parser {
         return true;
     }
 
-    template <typename T>
+    template <typename T, typename Parse = default_parse>
     T get(std::string const& name) const {
         auto it = m_cmds.find(name);
         if (it == m_cmds.end()) throw std::runtime_error("error: '" + name + "' not found");
         auto const& value = (*it).second.value;
-        return cmd_line_parser::parse<T>(value);
+        return Parse::template parse<T>(value);
     }
 
     bool parsed(std::string const& name) const {
@@ -186,9 +231,9 @@ struct parser {
         return cmd.value != "";
     }
 
-    template <typename T>
+    template <typename T, typename Parse = default_parse>
     T get(std::string const& name, T default_value) const {
-        if (parsed(name)) return get<T>(name);
+        if (parsed(name)) return get<T, Parse>(name);
         return default_value;
     }
 
