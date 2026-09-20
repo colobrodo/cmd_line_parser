@@ -1,7 +1,7 @@
 #include "../include/parser.hpp"
 
 void configure(cmd_line_parser::parser& parser) {
-    // positional arguments are supported, but the order of declaration is the same
+    // positional arguments are supported, the order of declaration is the same
     // order of parsing
     parser.add_positional("input_filename", "An input file name.", true);
 
@@ -44,8 +44,8 @@ int main(int argc, char** argv) {
     auto sorted_output = parser.get<bool>("sorted");          // deduced type is bool
     auto buffered_input = parser.get<bool>("buffered");       // deduced type is bool
     // default values can be specified via `get`
-    auto ram = parser.get<size_t, cmd_line_parser::parse_big_number>(
-        "ram", 999);  // deduced type is size_t
+    auto ram =
+        parser.get<size_t, cmd_line_parser::parse_bytes>("ram", 999);  // deduced type is size_t
 
     std::cout << "perc: " << perc << std::endl;
     std::cout << "input_filename: " << input_filename << std::endl;

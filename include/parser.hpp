@@ -82,12 +82,54 @@ struct parse_big_number {
                 prefix.pop_back();
                 break;
             default:
-                if ((value.back() >= 'A' && value.back() <= 'Z') ||
-                    (value.back() >= 'a' && value.back() <= 'z')) {
+                auto contains_suffixes = (value.back() >= 'A' && value.back() <= 'Z') ||
+                                         (value.back() >= 'a' && value.back() <= 'z');
+                if (contains_suffixes) {
                     throw std::runtime_error("unsupported numeric suffix: '" +
                                              std::string(1, value.back()) + "'");
                 }
                 break;
+        }
+
+        return cmd_line_parser::parse<T>(prefix) * multiplier;
+    }
+};
+
+struct parse_bytes {
+    template <typename T>
+    static T parse(std::string const& value) {
+        static_assert(std::is_arithmetic<T>::value && !std::is_same<T, bool>::value &&
+                          !std::is_same<T, char>::value && !std::is_same<T, signed char>::value &&
+                          !std::is_same<T, unsigned char>::value,
+                      "parse_bytes requires a numeric type other than bool or char");
+
+        if (value.empty()) return cmd_line_parser::parse<T>(value);
+
+        long long multiplier = 1;
+        std::string prefix = value;
+
+        if (value.size() >= 2) {
+            std::string suffix = value.substr(value.size() - 2);
+            if (suffix == "kB") {
+                multiplier = 1LL << 10;
+                prefix.resize(prefix.size() - 2);
+            } else if (suffix == "MB") {
+                multiplier = 1LL << 20;
+                prefix.resize(prefix.size() - 2);
+            } else if (suffix == "GB") {
+                multiplier = 1LL << 30;
+                prefix.resize(prefix.size() - 2);
+            } else if (suffix == "TB") {
+                multiplier = 1LL << 40;
+                prefix.resize(prefix.size() - 2);
+            }
+        }
+
+        auto contains_suffixes = (value.back() >= 'A' && value.back() <= 'Z') ||
+                                 (value.back() >= 'a' && value.back() <= 'z');
+        if (prefix == value && contains_suffixes) {
+            throw std::runtime_error("unsupported numeric suffix: '" +
+                                     std::string(1, value.back()) + "'");
         }
 
         return cmd_line_parser::parse<T>(prefix) * multiplier;

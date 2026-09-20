@@ -27,18 +27,21 @@ Or if you use git:
 #include "../include/parser.hpp"
 
 void configure(cmd_line_parser::parser& parser) {
+    // positional arguments are supported, the order of declaration is the same
+    // order of parsing
+    parser.add_positional("input_filename", "An input file name.", true);
+
+    // optional positional parameter should all be specified after required ones
+    parser.add_positional("output_filename",       // name
+                          "An output file name.",  // description
+                          false);                  // required positional argument
+
     parser.add("perc",                 // name
                "A percentage value.",  // description
                "-p",                   // shorthand
                true,                   // required argument
                false                   // not boolean option (default is false)
     );
-    parser.add("input_filename", "An input file name.", "-i", true);
-
-    parser.add("output_filename",       // name
-               "An output file name.",  // description
-               "-o",                    // shorthand
-               false, false);
     parser.add("num_trials", "Number of trials.", "-n", false, false);
 
     parser.add("sorted", "Sort output.", "--sort", false,
@@ -60,16 +63,19 @@ int main(int argc, char** argv) {
     if (!success) return 1;
 
     // now get some variables
-    auto perc = parser.get<float>("perc");  // deduced type is float
-    auto input_filename =                   // deduced type is std::string
-        parser.get<std::string>("input_filename");
+    // now get some variables
+    auto perc = parser.get<float>("perc");                            // deduced type is float
+    auto input_filename = parser.get<std::string>("input_filename");  // deduced type is std::string
+    auto output_filename =
+        parser.get<std::string>("output_filename", "/tmp/");  // deduced type is std::string
     auto sorted_output = parser.get<bool>("sorted");     // deduced type is bool
     auto buffered_input = parser.get<bool>("buffered");  // deduced type is bool
 
-    size_t ram = 999;  // some default value
-    if (parser.parsed("ram")) {
-        ram = parser.get<size_t>("ram");  // deduced type is size_t
-    }
+    // default values can be specified via `get` additional parameter
+    // custom format parser implementations are available as second template argument
+    // for example those are valid values: --ram 2GB,  --ram 20kB
+    auto ram =
+        parser.get<size_t, cmd_line_parser::parse_bytes>("ram", 999);  // deduced type is size_t
 
     std::cout << "perc: " << perc << std::endl;
     std::cout << "input_filename: " << input_filename << std::endl;
