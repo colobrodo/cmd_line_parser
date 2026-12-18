@@ -155,8 +155,13 @@ struct parser {
         parsed_shorthands.reserve(m_argc);
 
         int i = 1;
+        m_values.clear();
         size_t positional_id = 0;
         for (; i != m_argc && m_argv[i][0] != '-'; ++i, ++positional_id) {
+            if (m_variadic && positional_id >= m_positionals.size() - 1) {
+                m_values.emplace_back(m_argv[i]);
+                if (positional_id >= m_positionals.size()) continue;
+            }
             if (positional_id == m_positionals.size()) {
                 std::cerr << "== error: too many positional arguments" << std::endl;
                 return abort();
@@ -205,6 +210,7 @@ struct parser {
         for (auto const& name : m_positionals) {
             auto const& cmd = m_cmds.at(name);
             std::cerr << (cmd.is_required ? " <" : " [<") << name << ">";
+            if (m_variadic && name == m_positionals.back()) std::cerr << "...";
             if (!cmd.is_required) std::cerr << "]";
         }
 
@@ -246,12 +252,15 @@ struct parser {
         return ret;
     }
 
-    bool add_positional(std::string const& name, std::string const& descr, bool is_required) {
+    bool add_positional(std::string const& name, std::string const& descr, bool is_required,
+                        bool variadic = false) {
+        if (m_variadic) return false;
         if (m_cmds.find(name) != m_cmds.end()) return false;
         if (is_required && m_required_positionals != m_positionals.size()) return false;
 
         m_cmds.emplace(name, cmd{"", "", descr, is_required, false});
         m_positionals.push_back(name);
+        m_variadic = variadic;
         if (is_required) m_required_positionals += 1;
         return true;
     }
@@ -262,6 +271,12 @@ struct parser {
         if (it == m_cmds.end()) throw std::runtime_error("error: '" + name + "' not found");
         auto const& value = (*it).second.value;
         return Parse::template parse<T>(value);
+    }
+
+    std::vector<std::string> const& get_many(std::string const& name) const {
+        if (!m_variadic || name != m_positionals.back())
+            throw std::runtime_error("error: '" + name + "' is not a variadic positional");
+        return m_values;
     }
 
     bool parsed(std::string const& name) const {
@@ -291,6 +306,8 @@ private:
     std::unordered_map<std::string, int> m_shorthands;
     std::vector<std::string> m_names;
     std::vector<std::string> m_positionals;
+    bool m_variadic = false;
+    std::vector<std::string> m_values;
 
     bool abort() const {
         help();
